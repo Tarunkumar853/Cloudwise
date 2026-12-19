@@ -107,7 +107,7 @@ export async function getWorkload(id: string): Promise<SavedWorkload | null> {
 
 export async function getSavedWorkloads(): Promise<SavedWorkload[]> {
   const supabase = getSupabaseClient();
-  if (!supabase) return [];
+  if (!supabase) throw missingConfigurationError();
 
   const { data, error } = await supabase
     .from("workloads")

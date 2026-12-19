@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Activity, AlertTriangle, BarChart3, CheckCircle2, Gauge, Play, RefreshCw, TrendingDown } from "lucide-react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -46,12 +47,63 @@ function SimulatorResults({ simulation }: { simulation: ElasticitySimulation }) 
 
 export function ElasticitySimulator({ workloads }: { workloads: SavedWorkload[] }) {
   const [selectedWorkloadId, setSelectedWorkloadId] = useState(workloads[0]?.id ?? "");
-  const [simulation, setSimulation] = useState<ElasticitySimulation | null>(() => workloads[0] ? runElasticitySimulation(workloads[0]) : null);
+  const [simulation, setSimulation] = useState<ElasticitySimulation | null>(null);
+  const [simulationError, setSimulationError] = useState<string | null>(null);
   const selectedWorkload = workloads.find((workload) => workload.id === selectedWorkloadId);
 
   function runSimulation() {
-    if (selectedWorkload) setSimulation(runElasticitySimulation(selectedWorkload));
+    if (!selectedWorkload) {
+      setSimulation(null);
+      setSimulationError("Select a saved workload before running the simulation.");
+      return;
+    }
+
+    try {
+      setSimulation(runElasticitySimulation(selectedWorkload));
+      setSimulationError(null);
+    } catch (error) {
+      setSimulation(null);
+      setSimulationError(error instanceof Error ? error.message : "Unable to run the simulation.");
+    }
   }
 
-  return <div className="mx-auto max-w-7xl"><section className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-xs font-semibold text-indigo-600">24-HOUR INFRASTRUCTURE RESPONSE</p><h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Elasticity simulator</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Compare delayed dynamic scaling with fixed peak provisioning using a saved workload&apos;s real traffic profile.</p></div><BarChart3 className="text-indigo-600" size={30} /></section><section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6"><div className="flex flex-col gap-4 md:flex-row md:items-end"><label className="flex-1 text-sm font-semibold text-slate-700">Saved workload<select value={selectedWorkloadId} onChange={(event) => setSelectedWorkloadId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100">{workloads.map((workload) => <option key={workload.id} value={workload.id}>{workload.name} · {new Date(workload.createdAt).toLocaleDateString("en-IN")}</option>)}</select></label><button type="button" onClick={runSimulation} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700"><Play size={17} /> Run simulation</button><button type="button" onClick={() => selectedWorkload && setSimulation(runElasticitySimulation(selectedWorkload))} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:border-indigo-200 hover:text-indigo-700"><RefreshCw size={17} /> Rerun</button></div></section>{simulation && <SimulatorResults simulation={simulation} />}</div>;
+  return <div className="mx-auto max-w-7xl">
+    <section className="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <p className="text-xs font-semibold text-indigo-600">24-HOUR INFRASTRUCTURE RESPONSE</p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-900 md:text-3xl">Elasticity simulator</h2>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Compare delayed dynamic scaling with fixed peak provisioning using a saved workload&apos;s real traffic profile.</p>
+      </div>
+      <BarChart3 className="text-indigo-600" size={30} />
+    </section>
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 md:p-6">
+      <div className="flex flex-col gap-4 md:flex-row md:items-end">
+        <label className="flex-1 text-sm font-semibold text-slate-700">Saved workload
+          <select
+            value={selectedWorkloadId}
+            onChange={(event) => {
+              setSelectedWorkloadId(event.target.value);
+              setSimulation(null);
+              setSimulationError(null);
+            }}
+            className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm text-slate-800 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100"
+          >
+            {workloads.map((workload) => <option key={workload.id} value={workload.id}>{workload.name} · {new Date(workload.createdAt).toLocaleDateString("en-IN")}</option>)}
+          </select>
+        </label>
+        <button type="button" onClick={runSimulation} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-200 hover:bg-indigo-700">
+          <Play size={17} /> Run simulation
+        </button>
+        {simulation && <button type="button" onClick={runSimulation} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 hover:border-indigo-200 hover:text-indigo-700">
+          <RefreshCw size={17} /> Rerun
+        </button>}
+      </div>
+      {!selectedWorkload && <p className="mt-4 text-sm text-amber-700" role="alert">
+        No saved workload is selected. <Link href="/workload" className="font-semibold underline">Create a workload analysis</Link> to continue.
+      </p>}
+      {simulationError && <p className="mt-4 text-sm text-rose-700" role="alert">{simulationError}</p>}
+      {simulation && selectedWorkload && <p className="mt-4 text-sm text-emerald-700" role="status">Simulation complete for {selectedWorkload.name}.</p>}
+    </section>
+    {simulation && <SimulatorResults simulation={simulation} />}
+  </div>;
 }
