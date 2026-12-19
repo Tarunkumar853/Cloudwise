@@ -11,6 +11,7 @@ Download the [high-resolution PNG](docs/architecture.png), [PDF](docs/architectu
 ## What works today
 
 - Responsive shared dashboard layout with route-aware navigation.
+- Supabase email/password login with a protected evaluator dashboard and logout.
 - Workload form with validated capacity inputs, Yes/No requirement selectors, three traffic templates, and an editable 24-hour profile.
 - Supabase persistence for workload submissions.
 - Exact, explainable cost comparison for on-demand IaaS, reserved IaaS, PaaS, SaaS, and on-premise.
@@ -28,7 +29,13 @@ Open `http://localhost:3000`.
 
 5. Restart the development server.
 
-The provided table policies are for a classroom demo without sign-in. Add Supabase Auth and user-specific Row Level Security policies before deploying a real application.
+## Evaluator login
+
+The application uses Supabase email/password Auth; it does not provide public sign-up. Configure `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `.env.local` for local development and in the Vercel project environment variables for production.
+
+To create a dedicated evaluator account, open the Supabase project dashboard and go to **Authentication → Users → Add user**. Use an evaluator-specific email address rather than a personal account. Generate a strong temporary password in a password manager and set it directly in the dashboard. Share the login details privately with the evaluator, then rotate the password or remove the account after evaluation. Do not put credentials in source files or commit them.
+
+All application pages, including `/evaluator`, require sign-in. The existing workload table policies remain unchanged for this classroom demo, so the login gates the application UI but does not make workload rows private; user-specific Row Level Security policies would be needed before using sensitive data. Health and API routes remain unchanged.
 
 ## Cost estimation rules
 

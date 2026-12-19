@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+
+import { getSupabaseAuthClient } from "@/lib/supabase-auth";
 import {
   Activity,
   Bell,
@@ -10,6 +13,7 @@ import {
   Cloud,
   FolderOpen,
   LayoutDashboard,
+  LogOut,
   Menu,
   Search,
   Settings,
@@ -34,6 +38,7 @@ const navigationItems: NavigationItem[] = [
 ];
 
 function currentPage(pathname: string): string {
+  if (pathname === "/evaluator") return "Evaluator dashboard";
   if (pathname === "/settings") return "Settings";
   return navigationItems.find((item) => item.href === pathname)?.label ?? "CloudWise";
 }
@@ -111,8 +116,31 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const router = useRouter();
   const pathname = usePathname();
   const pageTitle = currentPage(pathname);
+
+  async function handleSignOut() {
+    setAuthError(null);
+    setIsSigningOut(true);
+
+    try {
+      const { error } = await getSupabaseAuthClient().auth.signOut();
+      if (error) throw error;
+
+      router.replace("/login");
+      router.refresh();
+    } catch (signOutError) {
+      setAuthError(
+        signOutError instanceof Error
+          ? signOutError.message
+          : "We could not sign you out. Please try again.",
+      );
+      setIsSigningOut(false);
+    }
+  }
 
   return (
     <main className="flex min-h-screen bg-[#F7F8FC] text-slate-800">
@@ -164,13 +192,29 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               <Search size={15} /> Search
             </div>
             <Bell size={20} className="text-slate-500" aria-label="Notifications" />
-            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700" aria-label="CloudWise user">
-              CW
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700" aria-label="Evaluator account">
+              EV
             </div>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogOut size={15} />
+              <span className="hidden sm:inline">{isSigningOut ? "Signing out..." : "Log out"}</span>
+            </button>
           </div>
         </header>
 
-        <div className="mx-auto max-w-[1600px] p-5 md:p-9">{children}</div>
+        <div className="mx-auto max-w-[1600px] p-5 md:p-9">
+          {authError && (
+            <p role="alert" className="mb-5 rounded-xl border border-red-200 bg-red-50 p-4 text-sm leading-6 text-red-700">
+              {authError}
+            </p>
+          )}
+          {children}
+        </div>
       </section>
     </main>
   );
