@@ -1,0 +1,67 @@
+flowchart LR
+  browser([User / Browser])
+  github["GitHub<br/>Source code and version control"]
+
+  subgraph VERCEL["Vercel - Hosting and Deployment"]
+    direction TB
+    subgraph APP["CloudWise - Next.js App Router"]
+      direction LR
+      frontend["Frontend modules<br/><br/>Dashboard<br/>Workload Management<br/>Recommendations<br/>Cost Comparison<br/>Elasticity Simulator<br/>Saved Scenarios - placeholder"]
+
+      subgraph API["Backend API"]
+        direction TB
+        estimate["POST /api/estimate"]
+        apiHealth["GET /api/health"]
+        deploymentHealth["GET /health"]
+      end
+
+      subgraph CORE["Core logic"]
+        direction TB
+        validation["Workload validation"]
+        recommendation["Recommendation Engine"]
+        cost["Cost Estimation Engine"]
+        elasticity["Elasticity Simulation Engine"]
+      end
+    end
+    deployEnv["Vercel build metadata<br/>VERCEL_GIT_COMMIT_SHA"]
+  end
+
+  supabase[("Supabase PostgreSQL<br/>public.workloads<br/>Saved workloads + 24-hour traffic profiles<br/>No scenario table")]
+
+  browser -->|HTTPS pages| frontend
+  browser -->|JSON request| estimate
+  frontend -->|Save and read workloads| supabase
+  supabase -->|Workload records| frontend
+  frontend -->|Recommendations| recommendation
+  frontend -->|Cost comparison| cost
+  frontend -->|Simulation| elasticity
+  estimate --> validation --> recommendation
+  recommendation --> cost
+  recommendation -->|Estimate response| estimate
+  estimate -->|JSON response| browser
+  browser -->|Health request| apiHealth
+  apiHealth -->|Check connectivity| supabase
+  supabase -->|Database status| apiHealth
+  apiHealth -->|Health JSON| browser
+  browser -->|Deployment health request| deploymentHealth
+  deployEnv -->|Commit SHA| deploymentHealth
+  deploymentHealth -->|Health JSON| browser
+  elasticity -->|Shared capacity and rate card| cost
+  github -.->|Push source and trigger deployment| VERCEL
+
+  classDef actor fill:#eff6ff,stroke:#2563eb,color:#172554,stroke-width:2px
+  classDef frontend fill:#ffffff,stroke:#60a5fa,color:#1e3a8a,stroke-width:1.5px
+  classDef api fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+  classDef core fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e,stroke-width:1.5px
+  classDef database fill:#eff6ff,stroke:#1d4ed8,color:#172554,stroke-width:2px
+  classDef external fill:#f8fafc,stroke:#475569,color:#0f172a,stroke-width:1.5px
+  class browser,github actor
+  class frontend frontend
+  class estimate,apiHealth,deploymentHealth api
+  class validation,cost,recommendation,elasticity core
+  class supabase database
+  class deployEnv external
+  style VERCEL fill:#f8fbff,stroke:#1d4ed8,stroke-width:2px
+  style APP fill:#ffffff,stroke:#93c5fd,stroke-width:1.5px
+  style API fill:#f8fbff,stroke:#2563eb,stroke-width:1px
+  style CORE fill:#f0f9ff,stroke:#0284c7,stroke-width:1px

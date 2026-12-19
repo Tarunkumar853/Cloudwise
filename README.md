@@ -2,6 +2,12 @@
 
 CloudWise is a college project for analysing an application workload and producing an explainable cloud deployment recommendation. It uses Next.js, TypeScript, Tailwind CSS, Supabase, and Recharts.
 
+## Architecture
+
+![CloudWise architecture diagram](docs/architecture.png)
+
+Download the [high-resolution PNG](docs/architecture.png), [PDF](docs/architecture.pdf), or [Mermaid source](docs/architecture.mmd).
+
 ## What works today
 
 - Responsive shared dashboard layout with route-aware navigation.
